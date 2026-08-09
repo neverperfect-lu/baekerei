@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Karla:wght@300;400;500;600&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="./image-slot.js"></script>
+<script src="./bakery-map.js"></script>
+<style>
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #FBF6EC; color: #2E1F16; font-family: Karla, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  a { color: #B4522E; text-decoration: none; }
+  a:hover { color: #8E3D1F; }
+  .leaflet-container { font-family: Karla, system-ui, sans-serif; background: #EFE6D6; }
+  .leaflet-popup-content-wrapper { border-radius: 4px; }
+  image-slot::part(image) { transition: transform 1.1s cubic-bezier(.22,.61,.36,1); }
+  image-slot:hover::part(image) { transform: translate(-50%,-50%) scale(1.035); }
+</style>
+</helmet>
+
+<div style="background:#FBF6EC;color:#2E1F16;overflow-x:hidden">
+
+  <header id="site-nav" style="position:fixed;top:0;left:0;right:0;z-index:1000;background:transparent;color:#FBF6EC;transition:background .45s ease,box-shadow .45s ease,color .45s ease">
+    <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px);height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px">
+      <a href="#top" style="display:flex;flex-direction:column;line-height:1.05;text-decoration:none;color:inherit">
+        <span style="font-family:'Playfair Display',serif;font-size:23px;font-weight:600;letter-spacing:.01em">Stamm</span>
+        <span style="font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;opacity:.62;font-weight:500">Bäckerei Bingen</span>
+      </a>
+      <nav style="display:flex;align-items:center;gap:clamp(18px,2.6vw,36px)">
+        <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;align-items:center;gap:clamp(18px,2.6vw,34px)">
+            <a href="#ueber-uns" style="font-size:14.5px;font-weight:500;letter-spacing:.02em;color:inherit;opacity:.85;transition:opacity .25s ease" style-hover="opacity:1;color:#B4522E">Über uns</a>
+            <a href="#sortiment" style="font-size:14.5px;font-weight:500;letter-spacing:.02em;color:inherit;opacity:.85;transition:opacity .25s ease" style-hover="opacity:1;color:#B4522E">Sortiment</a>
+            <a href="#galerie" style="font-size:14.5px;font-weight:500;letter-spacing:.02em;color:inherit;opacity:.85;transition:opacity .25s ease" style-hover="opacity:1;color:#B4522E">Galerie</a>
+            <a href="#kontakt" style="font-size:14.5px;font-weight:500;letter-spacing:.02em;color:inherit;opacity:.85;transition:opacity .25s ease" style-hover="opacity:1;color:#B4522E">Öffnungszeiten</a>
+          </div>
+          <a href="#filialen" style="display:inline-flex;align-items:center;gap:8px;background:#B4522E;color:#FBF6EC;padding:12px 22px;border-radius:2px;font-size:13.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;transition:background .3s ease,transform .3s ease" style-hover="background:#8E3D1F;color:#FBF6EC;transform:translateY(-1px)">Filiale finden</a>
+        </sc-if>
+        <sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ toggleMenu }}" aria-label="Menü" style="background:none;border:1px solid rgba(46,31,22,.25);border-radius:2px;width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;color:inherit;padding:0">
+            <span style="display:block;width:19px;height:1.5px;background:currentColor"></span>
+            <span style="display:block;width:19px;height:1.5px;background:currentColor"></span>
+            <span style="display:block;width:19px;height:1.5px;background:currentColor"></span>
+          </button>
+        </sc-if>
+      </nav>
+    </div>
+    <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="background:#FBF6EC;border-top:1px solid rgba(46,31,22,.1);padding:14px clamp(20px,5vw,40px) 26px;display:flex;flex-direction:column;gap:2px">
+        <a href="#ueber-uns" onClick="{{ closeMenu }}" style="font-family:'Playfair Display',serif;font-size:21px;color:#2E1F16;padding:13px 0;border-bottom:1px solid rgba(46,31,22,.08)">Über uns</a>
+        <a href="#sortiment" onClick="{{ closeMenu }}" style="font-family:'Playfair Display',serif;font-size:21px;color:#2E1F16;padding:13px 0;border-bottom:1px solid rgba(46,31,22,.08)">Sortiment</a>
+        <a href="#galerie" onClick="{{ closeMenu }}" style="font-family:'Playfair Display',serif;font-size:21px;color:#2E1F16;padding:13px 0;border-bottom:1px solid rgba(46,31,22,.08)">Galerie</a>
+        <a href="#kontakt" onClick="{{ closeMenu }}" style="font-family:'Playfair Display',serif;font-size:21px;color:#2E1F16;padding:13px 0;border-bottom:1px solid rgba(46,31,22,.08)">Öffnungszeiten</a>
+        <a href="#filialen" onClick="{{ closeMenu }}" style="margin-top:16px;text-align:center;background:#B4522E;color:#FBF6EC;padding:15px 22px;border-radius:2px;font-size:13.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Filiale finden</a>
+      </div>
+    </sc-if>
+  </header>
+
+  <section id="top" data-screen-label="Hero" style="position:relative;height:100svh;min-height:600px;width:100%;overflow:hidden;background:#241811">
+    <div style="position:absolute;inset:0">
+      <image-slot id="hero-brot" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1523294587484-bae6cc870010?fm=jpg&q=80&w=2400&auto=format&fit=crop" credit="Photo by Ales Krivec on Unsplash" credit-href="https://unsplash.com/@aleskrivec" placeholder="Großes Brot- / Backstuben-Foto (quer, min. 2400px)"></image-slot>
+    </div>
+    <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(24,15,10,.62) 0%,rgba(24,15,10,.34) 38%,rgba(24,15,10,.78) 100%)"></div>
+    <div style="position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:center;padding:96px clamp(22px,6vw,90px) clamp(60px,9vh,110px)">
+      <div style="max-width:1240px;margin:0 auto;width:100%">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:26px">
+          <span style="display:block;width:clamp(28px,5vw,64px);height:1px;background:#D9A441"></span>
+          <span style="color:#E8C98A;font-size:clamp(11px,1.1vw,13px);letter-spacing:.26em;text-transform:uppercase;font-weight:500">Handwerk aus Bingen · seit 1903</span>
+        </div>
+        <h1 style="font-family:'Playfair Display',serif;font-weight:400;color:#FBF6EC;font-size:clamp(40px,7.2vw,92px);line-height:1.04;letter-spacing:-.015em;margin:0 0 28px;max-width:15ch;text-wrap:balance">Echtes Brot braucht <em style="font-style:italic;color:#F0C98F">Zeit</em> und Herz.</h1>
+        <p style="color:rgba(251,246,236,.84);font-size:clamp(16px,1.5vw,20px);line-height:1.65;max-width:52ch;margin:0 0 40px;font-weight:300;text-wrap:pretty">Seit vier Generationen backen wir in Bingen am Rhein mit langer Teigführung, Bioland-Rohstoffen aus der Region und ohne jede Fertigmischung.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;pointer-events:auto">
+          <a href="#sortiment" style="display:inline-flex;align-items:center;background:#B4522E;color:#FBF6EC;padding:17px 34px;border-radius:2px;font-size:13.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;transition:background .3s ease,transform .3s ease" style-hover="background:#C96235;color:#FBF6EC;transform:translateY(-2px)">Unser Sortiment</a>
+          <a href="#kontakt" style="display:inline-flex;align-items:center;background:transparent;color:#FBF6EC;padding:17px 34px;border:1px solid rgba(251,246,236,.5);border-radius:2px;font-size:13.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;transition:background .3s ease,border-color .3s ease" style-hover="background:rgba(251,246,236,.12);color:#FBF6EC;border-color:rgba(251,246,236,.9)">Öffnungszeiten</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="Fakten" style="background:#241811;color:#F3E7D6;padding:clamp(34px,5vw,54px) clamp(22px,6vw,90px)">
+    <div style="max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:clamp(22px,3vw,40px)">
+      <div data-reveal style="text-align:center">
+        <div style="font-family:'Playfair Display',serif;font-size:clamp(34px,3.6vw,46px);color:#E8C98A;line-height:1;margin-bottom:10px">1903</div>
+        <div style="font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.72">gegründet</div>
+      </div>
+      <div data-reveal style="text-align:center">
+        <div style="font-family:'Playfair Display',serif;font-size:clamp(34px,3.6vw,46px);color:#E8C98A;line-height:1;margin-bottom:10px">4</div>
+        <div style="font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.72">Generationen</div>
+      </div>
+      <div data-reveal style="text-align:center">
+        <div style="font-family:'Playfair Display',serif;font-size:clamp(34px,3.6vw,46px);color:#E8C98A;line-height:1;margin-bottom:10px">6</div>
+        <div style="font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.72">Filialen</div>
+      </div>
+      <div data-reveal style="text-align:center">
+        <div style="font-family:'Playfair Display',serif;font-size:clamp(34px,3.6vw,46px);color:#9CB88A;line-height:1;margin-bottom:10px">Bioland</div>
+        <div style="font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.72">zertifiziert</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ueber-uns" data-screen-label="Über uns" style="scroll-margin-top:76px;background:#FBF6EC;padding:clamp(72px,11vw,150px) clamp(22px,6vw,90px)">
+    <div style="max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:clamp(40px,6vw,88px);align-items:center">
+      <div data-reveal style="position:relative">
+        <div style="position:relative;width:100%;aspect-ratio:4/5;max-height:660px">
+          <image-slot id="ueberuns-baecker" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1517686469429-8bdb88b9f907?fm=jpg&q=80&w=1400&auto=format&fit=crop" credit="Photo by Nadya Spetnitskaya on Unsplash" credit-href="https://unsplash.com/@kiboka" placeholder="Bäcker bei der Arbeit (hochformat)"></image-slot>
+        </div>
+        <div style="position:absolute;right:-14px;bottom:-26px;background:#5C7A4A;color:#F7F3E8;width:clamp(104px,11vw,132px);height:clamp(104px,11vw,132px);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 14px 34px rgba(36,24,17,.22)">
+          <span style="font-family:'Playfair Display',serif;font-size:clamp(17px,1.7vw,21px);line-height:1">Bioland</span>
+          <span style="font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;margin-top:6px;opacity:.85">zertifiziert</span>
+        </div>
+      </div>
+      <div data-reveal>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+          <span style="display:block;width:34px;height:1px;background:#B4522E"></span>
+          <span style="color:#B4522E;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600">Über uns</span>
+        </div>
+        <h2 style="font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1.14;letter-spacing:-.01em;margin:0 0 28px;max-width:18ch;text-wrap:balance">Eine Familie, vier Generationen, ein Handwerk.</h2>
+        <p style="font-size:clamp(15.5px,1.25vw,17.5px);line-height:1.78;color:#5A4536;margin:0 0 20px;max-width:56ch;text-wrap:pretty">1903 eröffnete Urgroßvater Stamm seine erste Backstube in Bingen am Rhein. Was er damals begann, führen wir heute in vierter Generation weiter: mit denselben Handgriffen, denselben Ansprüchen und einem Sauerteig, der seit Jahrzehnten in unserer Backstube gepflegt wird.</p>
+        <p style="font-size:clamp(15.5px,1.25vw,17.5px);line-height:1.78;color:#5A4536;margin:0 0 32px;max-width:56ch;text-wrap:pretty">Unsere Teige reifen bis zu 24 Stunden. Das Getreide kommt von Bioland-Höfen aus der Region, gemahlen in kleinen Mühlen. Fertigmischungen, Backhilfsmittel oder Tiefkühlteiglinge kommen uns nicht ins Haus – und das schmeckt man.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-bottom:34px">
+          <div style="border-top:1px solid rgba(46,31,22,.16);padding-top:12px">
+            <div style="font-size:13px;font-weight:600;letter-spacing:.04em;margin-bottom:4px">Lange Teigführung</div>
+            <div style="font-size:13px;color:#7A6353;line-height:1.5">bis zu 24 Stunden Reifezeit</div>
+          </div>
+          <div style="border-top:1px solid rgba(46,31,22,.16);padding-top:12px">
+            <div style="font-size:13px;font-weight:600;letter-spacing:.04em;margin-bottom:4px">Regionale Rohstoffe</div>
+            <div style="font-size:13px;color:#7A6353;line-height:1.5">Bioland-Getreide aus der Nachbarschaft</div>
+          </div>
+          <div style="border-top:1px solid rgba(46,31,22,.16);padding-top:12px">
+            <div style="font-size:13px;font-weight:600;letter-spacing:.04em;margin-bottom:4px">Echtes Handwerk</div>
+            <div style="font-size:13px;color:#7A6353;line-height:1.5">von Hand geformt, täglich frisch</div>
+          </div>
+        </div>
+        <blockquote style="margin:0;padding-left:22px;border-left:2px solid #D9A441">
+          <p style="font-family:Caveat,cursive;font-size:clamp(24px,2.6vw,32px);line-height:1.4;color:#3C2A1D;margin:0 0 8px">„Gutes Brot lässt sich nicht beschleunigen. Man muss ihm einfach zuhören."</p>
+          <cite style="font-style:normal;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:#8A7362">Familie Stamm, 4. Generation</cite>
+        </blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section id="sortiment" data-screen-label="Sortiment" style="scroll-margin-top:76px;background:#F5EDDF;padding:clamp(72px,11vw,150px) clamp(22px,6vw,90px)">
+    <div style="max-width:1240px;margin:0 auto">
+      <div data-reveal style="max-width:640px;margin-bottom:clamp(44px,5vw,70px)">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+          <span style="display:block;width:34px;height:1px;background:#B4522E"></span>
+          <span style="color:#B4522E;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600">Sortiment</span>
+        </div>
+        <h2 style="font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1.14;letter-spacing:-.01em;margin:0 0 18px;text-wrap:balance">Täglich frisch aus unserer Backstube</h2>
+        <p style="font-size:clamp(15.5px,1.2vw,17.5px);line-height:1.7;color:#5A4536;margin:0;text-wrap:pretty">Vom Sauerteigbrot bis zur Hochzeitstorte – alles entsteht bei uns im Haus, in kleinen Chargen und nach eigenen Rezepturen.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:clamp(22px,2.5vw,34px)">
+
+        <article data-reveal data-card style="background:#FBF6EC;border:1px solid rgba(46,31,22,.08);overflow:hidden;transition:transform .45s cubic-bezier(.22,.61,.36,1),box-shadow .45s ease">
+          <div style="position:relative;width:100%;aspect-ratio:4/3;overflow:hidden"><image-slot id="prod-brot" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1608198093002-ad4e005484ec?fm=jpg&q=80&w=1200&auto=format&fit=crop" credit="Photo by mohamed hassouna on Unsplash" credit-href="https://unsplash.com/@mhassouna931" placeholder="Brot & Brötchen"></image-slot></div>
+          <div style="padding:28px 28px 32px">
+            <h3 style="font-family:'Playfair Display',serif;font-weight:500;font-size:23px;margin:0 0 10px;letter-spacing:.005em">Brot &amp; Brötchen</h3>
+            <p style="font-size:15px;line-height:1.65;color:#6B5545;margin:0">Sauerteig, Dinkel, Roggen und Vollkorn – lange geführt, frei geschoben und kräftig ausgebacken.</p>
+          </div>
+        </article>
+
+        <article data-reveal data-card style="background:#FBF6EC;border:1px solid rgba(46,31,22,.08);overflow:hidden;transition:transform .45s cubic-bezier(.22,.61,.36,1),box-shadow .45s ease">
+          <div style="position:relative;width:100%;aspect-ratio:4/3;overflow:hidden"><image-slot id="prod-kuchen" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1582716401301-b2407dc7563d?fm=jpg&q=80&w=1200&auto=format&fit=crop" credit="Photo by Henrik Hjortshøj on Unsplash" credit-href="https://unsplash.com/@hfranke" placeholder="Kuchen & Torten"></image-slot></div>
+          <div style="padding:28px 28px 32px">
+            <h3 style="font-family:'Playfair Display',serif;font-weight:500;font-size:23px;margin:0 0 10px">Kuchen &amp; Torten</h3>
+            <p style="font-size:15px;line-height:1.65;color:#6B5545;margin:0">Saisonale Obstkuchen, Käsekuchen nach Großmutters Rezept und Torten für jeden Anlass.</p>
+          </div>
+        </article>
+
+        <article data-reveal data-card style="background:#FBF6EC;border:1px solid rgba(46,31,22,.08);overflow:hidden;transition:transform .45s cubic-bezier(.22,.61,.36,1),box-shadow .45s ease">
+          <div style="position:relative;width:100%;aspect-ratio:4/3;overflow:hidden"><image-slot id="prod-feingebaeck" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?fm=jpg&q=80&w=1200&auto=format&fit=crop" credit="Photo by Mae Mu on Unsplash" credit-href="https://unsplash.com/@picoftasty" placeholder="Feingebäck"></image-slot></div>
+          <div style="padding:28px 28px 32px">
+            <h3 style="font-family:'Playfair Display',serif;font-weight:500;font-size:23px;margin:0 0 10px">Feingebäck</h3>
+            <p style="font-size:15px;line-height:1.65;color:#6B5545;margin:0">Buttercroissants, Plunder und Hefeteilchen – jeden Morgen frisch touriert und gebacken.</p>
+          </div>
+        </article>
+
+        <article data-reveal data-card style="background:#FBF6EC;border:1px solid rgba(46,31,22,.08);overflow:hidden;transition:transform .45s cubic-bezier(.22,.61,.36,1),box-shadow .45s ease">
+          <div style="position:relative;width:100%;aspect-ratio:4/3;overflow:hidden"><image-slot id="prod-cafe" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1464941913535-1f37bfb72880?fm=jpg&q=80&w=1200&auto=format&fit=crop" credit="Photo by Toa Heftiba on Unsplash" credit-href="https://unsplash.com/@heftiba" placeholder="Café & Kaffee"></image-slot></div>
+          <div style="padding:28px 28px 32px">
+            <h3 style="font-family:'Playfair Display',serif;font-weight:500;font-size:23px;margin:0 0 10px">Café &amp; Kaffee</h3>
+            <p style="font-size:15px;line-height:1.65;color:#6B5545;margin:0">Fair gehandelter Bio-Kaffee, frisch gemahlen – zum Frühstück, zur Pause oder zum Mitnehmen.</p>
+          </div>
+        </article>
+
+        <article data-reveal data-card style="background:#FBF6EC;border:1px solid rgba(46,31,22,.08);overflow:hidden;transition:transform .45s cubic-bezier(.22,.61,.36,1),box-shadow .45s ease">
+          <div style="position:relative;width:100%;aspect-ratio:4/3;overflow:hidden"><image-slot id="prod-snacks" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1599819055803-717bba43890f?fm=jpg&q=80&w=1200&auto=format&fit=crop" credit="Photo by Bas Peperzak on Unsplash" credit-href="https://unsplash.com/@bastroloog" placeholder="Herzhafte Snacks"></image-slot></div>
+          <div style="padding:28px 28px 32px">
+            <h3 style="font-family:'Playfair Display',serif;font-weight:500;font-size:23px;margin:0 0 10px">Herzhafte Snacks</h3>
+            <p style="font-size:15px;line-height:1.65;color:#6B5545;margin:0">Belegte Brötchen, Flammkuchen und warme Laugenstangen für den Hunger zwischendurch.</p>
+          </div>
+        </article>
+
+        <article data-reveal data-card style="background:#FBF6EC;border:1px solid rgba(46,31,22,.08);overflow:hidden;transition:transform .45s cubic-bezier(.22,.61,.36,1),box-shadow .45s ease">
+          <div style="position:relative;width:100%;aspect-ratio:4/3;overflow:hidden"><image-slot id="prod-feste" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1583338917451-face2751d8d5?fm=jpg&q=80&w=1200&auto=format&fit=crop" credit="Photo by Ulysse Pointcheval on Unsplash" credit-href="https://unsplash.com/@ulysse_pcl" placeholder="Bestellungen für Feste"></image-slot></div>
+          <div style="padding:28px 28px 32px">
+            <h3 style="font-family:'Playfair Display',serif;font-weight:500;font-size:23px;margin:0 0 10px">Bestellungen für Feste</h3>
+            <p style="font-size:15px;line-height:1.65;color:#6B5545;margin:0">Brotkörbe, Torten und Fingerfood für Hochzeiten, Geburtstage und Firmenfeiern.</p>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="galerie" data-screen-label="Galerie" style="scroll-margin-top:76px;background:#FBF6EC;padding:clamp(72px,11vw,150px) clamp(22px,6vw,90px)">
+    <div style="max-width:1240px;margin:0 auto">
+      <div data-reveal style="max-width:620px;margin-bottom:clamp(38px,4.5vw,60px)">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+          <span style="display:block;width:34px;height:1px;background:#B4522E"></span>
+          <span style="color:#B4522E;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600">Galerie</span>
+        </div>
+        <h2 style="font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1.14;margin:0;text-wrap:balance">Einblicke in unsere Backstube</h2>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-auto-rows:clamp(150px,17vw,215px);gap:clamp(12px,1.4vw,20px)">
+        <div style="position:relative;grid-column:span 2;grid-row:span 2;min-height:0"><image-slot id="gal-1" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1568254183919-78a4f43a2877?fm=jpg&q=80&w=1600&auto=format&fit=crop" credit="Photo by Yeh Xintong on Unsplash" credit-href="https://unsplash.com/@blsnki" placeholder="Backstube, weit"></image-slot></div>
+        <div style="position:relative"><image-slot id="gal-2" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1536599524557-5f784dd53282?fm=jpg&q=80&w=1000&auto=format&fit=crop" credit="Photo by Alexandra Golovac on Unsplash" credit-href="https://unsplash.com/@atasteofwellbeing" placeholder="Detail: Teig"></image-slot></div>
+        <div style="position:relative"><image-slot id="gal-3" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1483695028939-5bb13f8648b0?fm=jpg&q=80&w=1000&auto=format&fit=crop" credit="Photo by Mink Mingle on Unsplash" credit-href="https://unsplash.com/@minkmingle" placeholder="Ofen"></image-slot></div>
+        <div style="position:relative;grid-row:span 2"><image-slot id="gal-4" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1534432182912-63863115e106?fm=jpg&q=80&w=1000&auto=format&fit=crop" credit="Photo by Kirsten Drew on Unsplash" credit-href="https://unsplash.com/@k_drew" placeholder="Portrait Bäcker"></image-slot></div>
+        <div style="position:relative"><image-slot id="gal-5" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1556745750-68295fefafc5?fm=jpg&q=80&w=1000&auto=format&fit=crop" credit="Photo by Patrick Tomasso on Unsplash" credit-href="https://unsplash.com/@impatrickt" placeholder="Laden / Theke"></image-slot></div>
+        <div style="position:relative;grid-column:span 2"><image-slot id="gal-6" shape="rect" fit="cover" src="https://images.unsplash.com/photo-1623334044303-241021148842?fm=jpg&q=80&w=1600&auto=format&fit=crop" credit="Photo by Conor Brown on Unsplash" credit-href="https://unsplash.com/@commonboxturtle" placeholder="Brotregal"></image-slot></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kontakt" data-screen-label="Öffnungszeiten & Kontakt" style="scroll-margin-top:76px;background:#241811;color:#F3E7D6;padding:clamp(72px,11vw,150px) clamp(22px,6vw,90px)">
+    <div style="max-width:1240px;margin:0 auto">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(40px,6vw,90px)">
+        <div data-reveal>
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+            <span style="display:block;width:34px;height:1px;background:#D9A441"></span>
+            <span style="color:#E8C98A;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600">Öffnungszeiten</span>
+          </div>
+          <h2 style="font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1.14;margin:0 0 34px;color:#FBF6EC;text-wrap:balance">Wir sind früh für Sie da</h2>
+          <div style="display:flex;flex-direction:column;gap:0;max-width:420px">
+            <div style="display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid rgba(243,231,214,.16)">
+              <span style="font-size:15.5px;font-weight:500">Montag – Freitag</span>
+              <span style="font-size:15.5px;color:#E8C98A;font-variant-numeric:tabular-nums">06:00 – 18:00</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid rgba(243,231,214,.16)">
+              <span style="font-size:15.5px;font-weight:500">Samstag</span>
+              <span style="font-size:15.5px;color:#E8C98A;font-variant-numeric:tabular-nums">06:00 – 12:00</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid rgba(243,231,214,.16)">
+              <span style="font-size:15.5px;font-weight:500">Sonntag</span>
+              <span style="font-size:15.5px;color:#E8C98A;font-variant-numeric:tabular-nums">08:00 – 11:00</span>
+            </div>
+          </div>
+        </div>
+        <div data-reveal>
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+            <span style="display:block;width:34px;height:1px;background:#D9A441"></span>
+            <span style="color:#E8C98A;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600">Kontakt</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:22px;max-width:440px">
+            <div>
+              <div style="font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.6;margin-bottom:7px">Stammhaus &amp; Backstube</div>
+              <div style="font-family:'Playfair Display',serif;font-size:clamp(20px,2vw,25px);line-height:1.4;color:#FBF6EC">Mainzer Straße 228<br>55411 Bingen am Rhein</div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.6;margin-bottom:7px">Telefon</div>
+              <a href="tel:+4967213456" style="font-size:17px;color:#E8C98A" style-hover="color:#FBF6EC">06721 / 3 45 67</a>
+            </div>
+            <div>
+              <div style="font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.6;margin-bottom:7px">E-Mail</div>
+              <a href="mailto:hallo@stamm-baeckerei.de" style="font-size:17px;color:#E8C98A" style-hover="color:#FBF6EC">hallo@stamm-baeckerei.de</a>
+            </div>
+            <p style="font-size:14.5px;line-height:1.7;color:rgba(243,231,214,.72);margin:6px 0 0;max-width:44ch">Neben dem Stammhaus finden Sie uns an fünf weiteren Standorten in Bingen und Umgebung – alle Filialen auf der Karte unten.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="filialen" data-reveal style="scroll-margin-top:96px;margin-top:clamp(52px,7vw,90px)">
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:22px">
+          <h3 style="font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(24px,2.6vw,34px);margin:0;color:#FBF6EC">Unsere 6 Filialen in der Region</h3>
+          <span style="font-size:13px;letter-spacing:.06em;color:rgba(243,231,214,.6)">★ Stammhaus mit Backstube</span>
+        </div>
+        <div style="position:relative;width:100%;height:clamp(340px,46vw,520px);border:1px solid rgba(243,231,214,.18);overflow:hidden">
+          <bakery-map style="position:absolute;inset:0"></bakery-map>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer style="background:#1B120C;color:rgba(243,231,214,.66);padding:clamp(40px,5vw,58px) clamp(22px,6vw,90px)">
+    <div style="max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px">
+      <div style="display:flex;flex-direction:column;line-height:1.15">
+        <span style="font-family:'Playfair Display',serif;font-size:20px;color:#F3E7D6">Stamm</span>
+        <span style="font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;opacity:.65">Bäckerei Bingen · seit 1903</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:26px;font-size:13.5px">
+        <a href="#impressum" style="color:rgba(243,231,214,.72)" style-hover="color:#E8C98A">Impressum</a>
+        <a href="#datenschutz" style="color:rgba(243,231,214,.72)" style-hover="color:#E8C98A">Datenschutz</a>
+        <a href="#kontakt" style="color:rgba(243,231,214,.72)" style-hover="color:#E8C98A">Kontakt</a>
+      </div>
+      <div style="font-size:12.5px;opacity:.55">© 2026 Ihre Stamm Bäckerei</div>
+    </div>
+  </footer>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  state = { scrolled: false, menuOpen: false, wide: true };
+
+  componentDidMount() {
+    this._revealed = new Set();
+    this._onScroll = () => {
+      const s = window.scrollY > 40;
+      if (s !== this.state.scrolled) this.setState({ scrolled: s });
+      this.applyNav(s);
+    };
+    this._onResize = () => {
+      const w = window.innerWidth >= 900;
+      if (w !== this.state.wide) this.setState({ wide: w, menuOpen: w ? false : this.state.menuOpen });
+    };
+    window.addEventListener('scroll', this._onScroll, { passive: true });
+    window.addEventListener('resize', this._onResize);
+    this._onResize();
+    this._onScroll();
+    this.setupReveal();
+    this.setupCards();
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('scroll', this._onScroll);
+    window.removeEventListener('resize', this._onResize);
+    if (this._io) this._io.disconnect();
+  }
+
+  componentDidUpdate() {
+    this.applyNav(this.state.scrolled);
+    this._revealed.forEach((el) => this.show(el));
+    this.setupReveal();
+    this.setupCards();
+  }
+
+  applyNav(scrolled) {
+    const el = document.getElementById('site-nav');
+    if (!el) return;
+    const on = scrolled || (this.state.menuOpen && !this.state.wide);
+    el.style.background = on ? 'rgba(251,246,236,.96)' : 'transparent';
+    el.style.backdropFilter = on ? 'blur(10px)' : 'none';
+    el.style.color = on ? '#2E1F16' : '#FBF6EC';
+    el.style.boxShadow = on ? '0 1px 0 rgba(46,31,22,.1), 0 8px 30px rgba(46,31,22,.06)' : 'none';
+  }
+
+  show(el) {
+    el.style.opacity = '1';
+    el.style.transform = 'none';
+  }
+
+  setupReveal() {
+    if (!this._io) {
+      this._io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            this._revealed.add(e.target);
+            this.show(e.target);
+            this._io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    }
+    document.querySelectorAll('[data-reveal]').forEach((el, i) => {
+      if (this._revealed.has(el)) { this.show(el); return; }
+      if (el.dataset.revealInit) return;
+      el.dataset.revealInit = '1';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(22px)';
+      el.style.transition = 'opacity .9s cubic-bezier(.22,.61,.36,1) ' + ((i % 4) * 90) + 'ms, transform .9s cubic-bezier(.22,.61,.36,1) ' + ((i % 4) * 90) + 'ms';
+      this._io.observe(el);
+    });
+  }
+
+  setupCards() {
+    document.querySelectorAll('[data-card]').forEach((el) => {
+      if (el.dataset.cardInit) return;
+      el.dataset.cardInit = '1';
+      el.addEventListener('mouseenter', () => {
+        el.style.transform = 'translateY(-6px)';
+        el.style.boxShadow = '0 20px 44px rgba(46,31,22,.14)';
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.transform = 'none';
+        el.style.boxShadow = 'none';
+      });
+    });
+  }
+
+  renderVals() {
+    return {
+      wide: this.state.wide,
+      narrow: !this.state.wide,
+      menuOpen: this.state.menuOpen && !this.state.wide,
+      toggleMenu: () => this.setState((st) => ({ menuOpen: !st.menuOpen })),
+      closeMenu: () => this.setState({ menuOpen: false })
+    };
+  }
+}
+
+</script>
+</body>
+</html>
